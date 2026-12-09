@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Student Attendance & Course Tracking Portal</title>
+<meta name="claude:search" content="Admin portal to manage students, batches, attendance, course tracker with modules, topics and progress, session notes and reports.">
+<style>
+:root{--side:#050a12;--acc:#00e59b;--bg:#070b14;--txt:#d7fff0;--mut:#7f9bb0;--ok:#00ffa3;--bad:#ff3b5c;--line:#12324a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background-color:var(--bg);background-image:linear-gradient(rgba(0,255,163,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,163,.035) 1px,transparent 1px);background-size:32px 32px;color:var(--txt);display:flex;min-height:100vh}
+aside{width:220px;background:var(--side);color:#e6fff4;padding:20px 12px;flex-shrink:0;border-right:1px solid rgba(0,255,163,.25)}
+aside h1{font-size:16px;margin:0 8px 20px;color:#00ffa3;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;text-shadow:0 0 10px rgba(0,255,163,.45)}
+.nav{display:block;width:100%;text-align:left;background:none;border:0;color:#7fb8a4;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px;margin-bottom:2px}
+.nav.on,.nav:hover{background:rgba(0,255,163,.1);color:#00ffa3;box-shadow:inset 3px 0 0 #00ffa3}
+main{flex:1;padding:24px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h2{margin:0;font-size:22px;color:#00ffa3;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;text-shadow:0 0 10px rgba(0,255,163,.35)}h3{font-size:16px}
+.card{background:rgba(11,21,34,.92);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 0 18px rgba(0,255,163,.05)}
+.btn{background:var(--acc);color:#00110a;font-weight:600;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:14px;box-shadow:0 0 12px rgba(0,255,163,.25)}
+.btn.sec{background:#0b1a2a;color:var(--txt);border:1px solid var(--line);box-shadow:none}
+.btn.danger{background:var(--bad);color:#fff;box-shadow:0 0 12px rgba(255,59,92,.3)}
+.btn.sm{padding:5px 9px;font-size:13px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#050a12;color:var(--txt)}input:focus,select:focus,textarea:focus{outline:none;border-color:#00ffa3;box-shadow:0 0 0 2px rgba(0,255,163,.2)}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
+label input,label select,label textarea{margin-top:4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mut);font-weight:600;font-size:13px}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:#0b1a2a;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.s-Active,.s-Completed,.s-Present{background:rgba(0,255,163,.12);color:#00ffa3;border-color:rgba(0,255,163,.4)}
+.s-Inactive,.s-Absent{background:rgba(255,59,92,.12);color:#ff6b84;border-color:rgba(255,59,92,.4)}
+.s-InProgress{background:rgba(255,190,0,.12);color:#ffc83d;border-color:rgba(255,190,0,.4)}
+.bar{background:#0b1a2a;border-radius:99px;height:8px;min-width:90px;flex:1;overflow:hidden}
+.bar div{background:linear-gradient(90deg,#00e5ff,#00ffa3);height:100%;box-shadow:0 0 8px rgba(0,255,163,.6)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.stat b{display:block;font-size:26px}.stat span{color:var(--mut);font-size:13px}
+.mod{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:#08111d}
+.topic{display:grid;grid-template-columns:1fr 150px auto;gap:8px;margin-bottom:6px}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.empty{color:var(--mut);padding:18px;text-align:center}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:12px;z-index:9}
+#modal.open{display:flex}
+#mform{background:#0b1522;border:1px solid rgba(0,255,163,.3);box-shadow:0 0 30px rgba(0,255,163,.12);border-radius:12px;width:min(720px,100%);max-height:92vh;display:flex;flex-direction:column}
+#mh{padding:16px 20px;border-bottom:1px solid var(--line);font-weight:600}
+#mb{padding:16px 20px;overflow-y:auto}
+#mf{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.msg{color:var(--bad);font-size:13px;min-height:18px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(120px);background:#0b1522;color:#00ffa3;border:1px solid #00ffa3;padding:10px 16px;border-radius:8px;transition:.3s;z-index:20}
+#toast.on{transform:translateX(-50%) translateY(0)}
+@media(max-width:760px){
+body{flex-direction:column}
+aside{width:100%;padding:10px;display:flex;align-items:center;gap:4px;overflow-x:auto;position:sticky;top:0;z-index:5}
+aside h1{margin:0 8px 0 4px;font-size:14px;white-space:nowrap}
+.nav{width:auto;white-space:nowrap;margin:0;padding:8px 10px;font-size:14px}
+main{padding:14px}.row,.topic{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<aside>
+<h1 id="brand">Student Portal</h1>
+<button class="nav" data-p="dash">Dashboard</button>
+<button class="nav" data-p="students">Students</button>
+<button class="nav" data-p="att">Attendance</button>
+<button class="nav" data-p="batches">Batches</button>
+<button class="nav" data-p="tracker">Course Tracker</button>
+<button class="nav" data-p="notes">Session Notes</button>
+<button class="nav" data-p="reports">Reports</button>
+<button class="nav" data-p="settings">Settings</button>
+</aside>
+<main id="main"></main>
+<div id="modal"><form id="mform"><header id="mh"></header><div id="mb"></div><footer id="mf"></footer></form></div>
+<div id="toast"></div>
+<script>
+const KEY='sacp-portal-v1';
+const $=s=>document.querySelector(s), main=$('#main'), modal=$('#modal'), mform=$('#mform'), mb=$('#mb'), mh=$('#mh'), mf=$('#mf');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function defaultCourses(){
+ const list=[
+ ['Master in Cyber Security','Advanced program covering security operations, ethical hacking and governance.','12 months',[
+   ['Foundations of Cyber Security',['Information security principles','Threats and vulnerabilities','Risk management']],
+   ['Network Security',['Firewalls and IDS/IPS','VPNs and secure protocols','Network monitoring']],
+   ['Ethical Hacking',['Reconnaissance','Vulnerability scanning','Exploitation and reporting']],
+   ['Security Governance',['Compliance frameworks','Incident response','Security policy design']]]],
+ ['CCNA','Cisco Certified Network Associate: core networking fundamentals and configuration.','6 months',[
+   ['Networking Fundamentals',['OSI and TCP/IP models','IP addressing and subnetting']],
+   ['Routing & Switching',['Static and dynamic routing','VLANs and STP','Switch configuration']],
+   ['Network Services & Security',['NAT, DHCP and DNS','ACLs','WAN and wireless basics']],
+   ['Automation & Troubleshooting',['Network automation basics','Troubleshooting methodology']]]],
+ ['Linux','Linux administration from the command line to system services.','3 months',[
+   ['Linux Basics',['File system hierarchy','Command line essentials','Users and permissions']],
+   ['System Administration',['Package management','Processes and services','Cron and logs']],
+   ['Shell Scripting',['Bash variables and loops','Functions and scripts']],
+   ['Linux Security',['SSH hardening','Firewall configuration (ufw/iptables)']]]],
+ ['Cloud','Cloud computing fundamentals and core services on major providers.','4 months',[
+   ['Cloud Fundamentals',['IaaS, PaaS, SaaS','Regions and availability zones','Pricing and billing']],
+   ['Compute & Storage',['Virtual machines','Object and block storage','Auto scaling']],
+   ['Networking & Identity',['Virtual networks','IAM roles and policies']],
+   ['Cloud Security',['Shared responsibility model','Encryption and key management','Cloud monitoring']]]]
+ ];
+ return list.map(([name,desc,dur,mods],i)=>({id:'CRS-'+String(i+1).padStart(3,'0'),name,description:desc,duration:dur,start:'',end:'',status:'Active',modules:mods.map(([m,ts])=>({id:uid('m'),name:m,topics:ts.map(t=>({id:uid('t'),name:t,status:'Not Started'}))}))}));
+}
+const fresh=()=>({courses:defaultCourses(),students:[],batches:[],attendance:[],notes:[],settings:{institute:'Student Portal'},seeded:true});
+let db;
+try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+db=db||fresh();
+if(!db.seeded){db.seeded=true;db.courses.push(...defaultCourses())}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Storage unavailable: changes not saved')}}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2500)}
+
+let cur='dash', att={c:'',b:'',d:today()}, nf='', cd=null, bd=null;
+const courseName=id=>db.courses.find(c=>c.id===id)?.name||'—';
+const batchName=id=>db.batches.find(b=>b.id===id)?.name||'—';
+const pct=c=>{const t=c.modules.flatMap(m=>m.topics);return t.length?Math.round(t.filter(x=>x.status==='Completed').length/t.length*100):0};
+const bar=p=>`<div style="display:flex;align-items:center;gap:8px"><div class="bar"><div style="width:${p}%"></div></div><small>${p}%</small></div>`;
+const badge=s=>`<span class="badge s-${String(s).replace(/ /g,'')}">${esc(s)}</span>`;
+const courseOpts=sel=>'<option value="">Select course</option>'+db.courses.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('');
+const stOpts=v=>['Not Started','In Progress','Completed'].map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('');
+const view=h=>{main.innerHTML=h};
+const st=(n,l)=>`<div class="card stat" style="margin:0"><b>${n}</b><span>${l}</span></div>`;
+const attStats=sid=>{const recs=db.attendance.filter(r=>r.marks[sid]);const p=recs.filter(r=>r.marks[sid]==='Present').length;return{p,t:recs.length}};
+
+function go(p){cur=p;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.p===p));PAGES[p]()}
+function done(msg){save();closeModal();toast(msg);go(cur)}
+
+/* ---------- modal helpers ---------- */
+function setBody(h){mb.innerHTML=h+'<div class="msg" id="merr"></div>'}
+function err(m){const e=$('#merr');if(e)e.textContent=m}
+function openModal(title,body,submit,label='Save',danger=false){
+  mh.textContent=title;setBody(body);mb.oninput=mb.onchange=null;
+  mf.innerHTML=`<button type="button" class="btn sec" data-close>Cancel</button><button class="btn ${danger?'danger':''}" type="submit">${label}</button>`;
+  mform.onsubmit=e=>{e.preventDefault();submit(new FormData(mform))};
+  modal.classList.add('open');
+}
+function closeModal(){modal.classList.remove('open');mform.onsubmit=null}
+modal.addEventListener('click',e=>{if(e.target===modal||e.target.hasAttribute('data-close'))closeModal()});
+function confirmBox(title,html,label,fn){openModal(title,`<p>${html}</p>`,fn,label,true)}
+
+/* ---------- Dashboard ---------- */
+function renderDash(){
+  const act=db.courses.filter(c=>c.status==='Active').length;
+  const avg=db.courses.length?Math.round(db.courses.reduce((s,c)=>s+pct(c),0)/db.courses.length):0;
+  view(`<div class="top"><h2>Dashboard</h2></div>
+  <div class="stats">${st(db.students.length,'Students')}${st(act,'Active courses')}${st(db.batches.length,'Batches')}${st(avg+'%','Avg. completion')}</div>
+  <div class="card table-wrap"><h3 style="margin-top:0">Course progress</h3>${db.courses.length?`<table><tr><th>Course</th><th>Status</th><th>Progress</th></tr>${db.courses.map(c=>`<tr><td>${esc(c.name)}</td><td>${badge(c.status)}</td><td>${bar(pct(c))}</td></tr>`).join('')}</table>`:'<div class="empty">No courses yet. Add one in Course Tracker.</div>'}</div>`);
+}
+
+/* ---------- Students ---------- */
+function renderStudents(){
+  view(`<div class="top"><h2>Students</h2><button class="btn" data-act="addStudent">+ Register Student</button></div>
+  <div class="card table-wrap">${db.students.length?`<table><tr><th>Name</th><th>Email</th><th>Phone</th><th>Course</th><th>Batch</th><th></th></tr>
+  ${db.students.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.email)}</td><td>${esc(s.phone)}</td><td>${esc(courseName(s.courseId))}</td><td>${esc(batchName(s.batchId))}</td>
+  <td class="actions"><button class="btn sm sec" data-act="profile" data-id="${s.id}">Profile</button><button class="btn sm sec" data-act="editStudent" data-id="${s.id}">Edit</button><button class="btn sm danger" data-act="delStudent" data-id="${s.id}">Delete</button></td></tr>`).join('')}</table>`:'<div class="empty">No students yet. Register one to get started.</div>'}</div>`);
+}
+function stuForm(v={}){
+  return `<div class="row"><label>Full name *<input name="name" value="${esc(v.name)}" required></label><label>Email<input name="email" type="email" value="${esc(v.email)}"></label></div>
+  <div class="row"><label>Phone<input name="phone" value="${esc(v.phone)}"></label><label>Course *<select name="course" required>${courseOpts(v.courseId)}</select></label></div>
+  <label>Batch<select name="batch"><option value="">Not assigned</option>${db.batches.map(b=>`<option value="${b.id}" ${b.id===v.batchId?'selected':''}>${esc(b.name)} (${esc(courseName(b.courseId))})</option>`).join('')}</select></label>`;
+}
+function saveStu(id){return fd=>{
+  const name=fd.get('name').trim(),course=fd.get('course'),batch=fd.get('batch')||null;
+  if(!name||!course)return err('Name and course are required');
+  const b=batch&&db.batches.find(x=>x.id===batch);
+  if(b&&b.courseId!==course)return err('That batch belongs to a different course');
+  const data={name,email:fd.get('email').trim(),phone:fd.get('phone').trim(),courseId:course,batchId:batch};
+  if(id)Object.assign(db.students.find(s=>s.id===id),data);else db.students.push({id:uid('stu'),...data});
+  done('Student saved');
+}}
+function profileHtml(s){
+  const c=db.courses.find(x=>x.id===s.courseId),b=db.batches.find(x=>x.id===s.batchId),a=attStats(s.id);
+  return `<p><b>Email:</b> ${esc(s.email)||'—'}<br><b>Phone:</b> ${esc(s.phone)||'—'}<br><b>Course:</b> ${esc(c?.name)||'—'}<br><b>Batch:</b> ${esc(b?.name)||'—'}<br>
+  <b>Attendance:</b> ${a.t?Math.round(a.p/a.t*100)+'% ('+a.t+' sessions)':'No records'}<br><b>Session notes for course:</b> ${db.notes.filter(n=>n.courseId===s.courseId).length}</p>
+  <p><b>Course progress</b></p>${c?bar(pct(c)):'—'}`;
+}
+
+/* ---------- Attendance ---------- */
+function renderAtt(){
+  const batches=db.batches.filter(b=>b.courseId===att.c);
+  const list=att.b?db.students.filter(s=>s.batchId===att.b):[];
+  const ex=db.attendance.find(r=>r.batchId===att.b&&r.date===att.d);
+  const hist=db.attendance.slice().reverse().slice(0,10);
+  view(`<div class="top"><h2>Attendance</h2></div>
+  <div class="card"><div class="row" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+    <label>Course<select id="ac">${courseOpts(att.c)}</select></label>
+    <label>Batch<select id="ab"><option value="">Select batch</option>${batches.map(b=>`<option value="${b.id}" ${b.id===att.b?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
+    <label>Date<input type="date" id="ad" value="${att.d}"></label></div>
+  ${!att.b?'<div class="empty">Select a course and batch to mark attendance.</div>':!list.length?'<div class="empty">No students in this batch yet. Assign students from Students or Batches.</div>':`
+    <div class="table-wrap"><table><tr><th>Student</th><th>Status</th></tr>${list.map(s=>{const cu=ex?.marks[s.id]||'Present';return `<tr><td>${esc(s.name)}</td><td><select class="ast" data-sid="${s.id}"><option ${cu==='Present'?'selected':''}>Present</option><option ${cu==='Absent'?'selected':''}>Absent</option></select></td></tr>`}).join('')}</table></div>
+    <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><small style="color:var(--mut)">${ex?'An existing record for this date will be updated.':'A new record will be created.'}</small><button class="btn" data-act="saveAtt">Save Attendance</button></div>`}
+  </div>
+  <div class="card table-wrap"><h3 style="margin-top:0">Recent records</h3>${hist.length?`<table><tr><th>Date</th><th>Course</th><th>Batch</th><th>Present</th></tr>${hist.map(r=>{const v=Object.values(r.marks),p=v.filter(x=>x==='Present').length;return `<tr><td>${r.date}</td><td>${esc(courseName(r.courseId))}</td><td>${esc(batchName(r.batchId))}</td><td>${p}/${v.length}</td></tr>`}).join('')}</table>`:'<div class="empty">No attendance recorded yet.</div>'}</div>`);
+}
+
+/* ---------- Batches ---------- */
+function renderBatches(){
+  view(`<div class="top"><h2>Batches</h2><button class="btn" data-act="addBatch">+ New Batch</button></div>
+  <div class="card table-wrap">${db.batches.length?`<table><tr><th>Batch</th><th>Course</th><th>Start</th><th>Students</th><th>Course progress</th><th></th></tr>
+  ${db.batches.map(b=>{const c=db.courses.find(x=>x.id===b.courseId);return `<tr><td><b>${esc(b.name)}</b></td><td>${esc(courseName(b.courseId))}</td><td>${b.start||'—'}</td><td>${db.students.filter(s=>s.batchId===b.id).length}</td><td>${c?bar(pct(c)):'—'}</td>
+  <td class="actions"><button class="btn sm sec" data-act="editBatch" data-id="${b.id}">Edit</button><button class="btn sm danger" data-act="delBatch" data-id="${b.id}">Delete</button></td></tr>`}).join('')}</table>`:'<div class="empty">No batches yet.</div>'}</div>`);
+}
+function batchHtml(){
+  const cs=bd.courseId?db.students.filter(s=>s.courseId===bd.courseId):[];
+  return `<div class="row"><label>Batch name *<input data-k="name" value="${esc(bd.name)}"></label>
+  <label>Course *<select data-k="courseId"><option value="">Select course</option>${db.courses.map(c=>`<option value="${c.id}" ${c.id===bd.courseId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label></div>
+  <label>Start date<input type="date" data-k="start" value="${bd.start||''}"></label>
+  <div style="font-size:13px;color:var(--mut);margin-bottom:6px">Students in this course (${bd.students.length} selected)</div>
+  ${!bd.courseId?'<div class="empty">Select a course to choose students.</div>':!cs.length?'<div class="empty">No students enrolled in this course yet.</div>':cs.map(s=>`<label style="display:flex;gap:8px;align-items:center;color:var(--txt)"><input type="checkbox" style="width:auto;margin:0" data-sid="${s.id}" ${bd.students.includes(s.id)?'checked':''}>${esc(s.name)}</label>`).join('')}`;
+}
+function openBatch(id){
+  const b=id?db.batches.find(x=>x.id===id):null;
+  bd=b?{...b,students:db.students.filter(s=>s.batchId===b.id).map(s=>s.id)}:{name:'',courseId:'',start:'',students:[]};
+  openModal(b?'Edit Batch':'New Batch',batchHtml(),()=>{
+    if(!bd.name.trim())return err('Batch name is required');
+    if(!bd.courseId)return err('Please select a course');
+    const id=b?b.id:uid('bat');
+    const data={id,name:bd.name.trim(),courseId:bd.courseId,start:bd.start};
+    if(b)Object.assign(b,data);else db.batches.push(data);
+    db.students.forEach(s=>{if(bd.students.includes(s.id))s.batchId=id;else if(s.batchId===id)s.batchId=null});
+    done('Batch saved');
+  });
+  mb.oninput=mb.onchange=e=>{
+    const t=e.target,d=t.dataset;
+    if(d.k==='courseId'){if(e.type!=='change')return;bd.courseId=t.value;bd.students=bd.students.filter(sid=>db.students.some(s=>s.id===sid&&s.courseId===bd.courseId));setBody(batchHtml());}
+    else if(d.k)bd[d.k]=t.value;
+    else if(d.sid){bd.students=t.checked?[...new Set([...bd.students,d.sid])]:bd.students.filter(x=>x!==d.sid)}
+  };
+}
+function delBatch(id){
+  const b=db.batches.find(x=>x.id===id);
+  const n=db.attendance.filter(r=>r.batchId===id).length;
+  if(n)return openModal('Cannot delete batch',`<p>${esc(b.name)} has ${n} attendance record(s). Keep it for history; removing it would break those records.</p>`,closeModal,'OK');
+  confirmBox('Delete batch?',`Delete "${esc(b.name)}"? Its students will be unassigned, not deleted.`,'Delete',()=>{
+    db.students.forEach(s=>{if(s.batchId===id)s.batchId=null});
+    db.batches=db.batches.filter(x=>x.id!==id);done('Batch deleted');
+  });
+}
+
+/* ---------- Course Tracker ---------- */
+function renderTracker(){
+  view(`<div class="top"><div><h2>Course Tracker</h2><div style="color:var(--mut);font-size:14px">Manage courses, modules, topics and progress</div></div>
+  <button class="btn" data-act="addCourse" style="padding:11px 18px;font-size:15px">+ Add Course</button></div>
+  <div class="card"><h3 style="margin-top:0">Add a new course</h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label style="flex:1;min-width:220px;margin:0">Course name<input id="qn" placeholder="e.g. Python Programming"></label><label style="width:160px;margin:0">Status<select id="qs"><option>Active</option><option>Inactive</option></select></label><button class="btn" data-act="quickAdd">+ Create course</button></div><small style="color:var(--mut)">Creates the course, then opens it so you can add modules and topics.</small></div>
+  <div class="card table-wrap">${db.courses.length?`<table><tr><th>ID</th><th>Course</th><th>Status</th><th>Duration</th><th>Dates</th><th>Modules</th><th>Progress</th><th></th></tr>
+  ${db.courses.map(c=>{const tp=c.modules.reduce((n,m)=>n+m.topics.length,0);return `<tr><td>${c.id}</td><td><b>${esc(c.name)}</b></td><td>${badge(c.status)}</td><td>${esc(c.duration)||'—'}</td><td>${c.start||'—'} → ${c.end||'—'}</td><td>${c.modules.length} modules / ${tp} topics</td><td style="min-width:150px">${bar(pct(c))}</td>
+  <td class="actions"><button class="btn sm sec" data-act="editCourse" data-id="${c.id}">Edit</button><button class="btn sm danger" data-act="delCourse" data-id="${c.id}">Delete</button></td></tr>`}).join('')}</table>`:'<div class="empty">No courses yet. Click "+ Add Course" to create one.</div>'}</div>`);
+}
+function nextCourseId(){let n=db.courses.length+1,id;do{id='CRS-'+String(n++).padStart(3,'0')}while(db.courses.some(c=>c.id===id));return id}
+function courseHtml(){const x=cd;return `<div class="row"><label>Course ID (auto)<input value="${x.id}" disabled></label>
+  <label>Status<select data-k="status">${['Active','Completed','Inactive'].map(o=>`<option ${o===x.status?'selected':''}>${o}</option>`).join('')}</select></label></div>
+  <label>Course name *<input data-k="name" value="${esc(x.name)}"></label>
+  <label>Description<textarea data-k="description" rows="2">${esc(x.description)}</textarea></label>
+  <div class="row"><label>Duration<input data-k="duration" placeholder="e.g. 12 weeks" value="${esc(x.duration)}"></label><label>Start date<input type="date" data-k="start" value="${x.start||''}"></label></div>
+  <label>End date<input type="date" data-k="end" value="${x.end||''}"></label>
+  <h3 style="margin:14px 0 8px">Modules & topics</h3>
+  ${x.modules.map((m,i)=>`<div class="mod"><div class="top" style="margin-bottom:8px;flex-wrap:nowrap"><input style="flex:1" placeholder="Module name" value="${esc(m.name)}" data-mi="${i}" data-f="name"><button type="button" class="btn sm danger" data-act="delMod" data-i="${i}">Remove</button></div>
+    ${m.topics.map((t,j)=>`<div class="topic"><input placeholder="Topic name" value="${esc(t.name)}" data-mi="${i}" data-ti="${j}" data-f="name"><select data-mi="${i}" data-ti="${j}" data-f="status">${stOpts(t.status)}</select><button type="button" class="btn sm danger" data-act="delTopic" data-i="${i}" data-ti="${j}">✕</button></div>`).join('')}
+    <button type="button" class="btn sm sec" data-act="addTopic" data-i="${i}">+ Topic</button></div>`).join('')}
+  <button type="button" class="btn sec" data-act="addMod">+ Add module</button>`}
+function openCourse(id){
+  const orig=id?db.courses.find(c=>c.id===id):null;
+  cd=orig?JSON.parse(JSON.stringify(orig)):{id:nextCourseId(),name:'',description:'',duration:'',start:'',end:'',status:'Active',modules:[]};
+  openModal(orig?'Edit Course':'Add Course',courseHtml(),()=>{
+    cd.name=cd.name.trim();if(!cd.name)return err('Course name is required');
+    if(cd.start&&cd.end&&cd.end<cd.start)return err('End date cannot be before start date');
+    for(const m of cd.modules){m.name=m.name.trim();if(!m.name)return err('Every module needs a name');m.topics=m.topics.filter(t=>t.name.trim()).map(t=>({...t,name:t.name.trim()}))}
+    if(orig)Object.assign(orig,cd);else db.courses.push(cd);
+    done('Course saved');
+  },'Save Course');
+  mb.oninput=mb.onchange=e=>{
+    const t=e.target,d=t.dataset;
+    if(d.k)return void(cd[d.k]=t.value);
+    if(d.mi===undefined)return;
+    const m=cd.modules[+d.mi];
+    if(d.ti!==undefined)m.topics[+d.ti][d.f]=t.value;else m[d.f]=t.value;
+  };
+}
+function delCourse(id){
+  const c=db.courses.find(x=>x.id===id);
+  const ns=db.students.filter(s=>s.courseId===id).length,nb=db.batches.filter(b=>b.courseId===id).length,
+        na=db.attendance.filter(r=>r.courseId===id).length,nn=db.notes.filter(n=>n.courseId===id).length;
+  if(ns||nb||na||nn)return openModal('Cannot delete course',`<p>${esc(c.name)} is in use: ${ns} student(s), ${nb} batch(es), ${na} attendance record(s) and ${nn} session note(s).</p><p>To keep history intact, set its status to Inactive instead.</p>`,closeModal,'OK');
+  confirmBox('Delete course?',`Permanently delete "${esc(c.name)}" with all its modules and topics?`,'Delete',()=>{
+    db.courses=db.courses.filter(x=>x.id!==id);done('Course deleted');
+  });
+}
+
+/* ---------- Session Notes ---------- */
+function renderNotes(){
+  const list=db.notes.filter(n=>!nf||n.courseId===nf).sort((a,b)=>b.date.localeCompare(a.date));
+  view(`<div class="top"><h2>Session Notes</h2><div class="actions">
+    <select id="nfl" style="width:auto"><option value="">All courses</option>${db.courses.map(c=>`<option value="${c.id}" ${c.id===nf?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+    <button class="btn" data-act="addNote">+ New Note</button></div></div>
+  ${list.length?list.map(n=>`<div class="card"><div class="top" style="margin-bottom:6px"><div><b>${esc(n.title)}</b> <span class="badge">${esc(courseName(n.courseId))}</span></div>
+  <div class="actions"><small style="color:var(--mut)">${n.date}</small><button class="btn sm danger" data-act="delNote" data-id="${n.id}">Delete</button></div></div>
+  <div style="white-space:pre-wrap;font-size:14px">${esc(n.body)}</div></div>`).join(''):'<div class="card empty">No session notes yet.</div>'}`);
+}
+function noteHtml(){return `<label>Course *<select name="course" required>${courseOpts('')}</select></label>
+  <div class="row"><label>Date<input type="date" name="date" value="${today()}"></label><label>Title *<input name="title" required></label></div>
+  <label>Notes<textarea name="body" rows="6"></textarea></label>`}
+
+/* ---------- Reports ---------- */
+function renderReports(){
+  view(`<div class="top"><h2>Reports</h2></div>
+  <div class="card table-wrap"><h3 style="margin-top:0">Course summary</h3>${db.courses.length?`<table><tr><th>Course</th><th>Status</th><th>Students</th><th>Batches</th><th>Progress</th><th>Attendance</th><th>Notes</th></tr>
+  ${db.courses.map(c=>{const m=db.attendance.filter(r=>r.courseId===c.id).flatMap(r=>Object.values(r.marks)),p=m.filter(x=>x==='Present').length;
+  return `<tr><td>${esc(c.name)}</td><td>${badge(c.status)}</td><td>${db.students.filter(s=>s.courseId===c.id).length}</td><td>${db.batches.filter(b=>b.courseId===c.id).length}</td><td style="min-width:140px">${bar(pct(c))}</td><td>${m.length?Math.round(p/m.length*100)+'%':'—'}</td><td>${db.notes.filter(n=>n.courseId===c.id).length}</td></tr>`}).join('')}</table>`:'<div class="empty">No courses yet.</div>'}</div>
+  <div class="card table-wrap"><h3 style="margin-top:0">Student attendance</h3>${db.students.length?`<table><tr><th>Student</th><th>Course</th><th>Present / Sessions</th><th>Rate</th></tr>
+  ${db.students.map(s=>{const a=attStats(s.id);return `<tr><td>${esc(s.name)}</td><td>${esc(courseName(s.courseId))}</td><td>${a.p}/${a.t}</td><td>${a.t?Math.round(a.p/a.t*100)+'%':'—'}</td></tr>`}).join('')}</table>`:'<div class="empty">No students yet.</div>'}</div>`);
+}
+
+/* ---------- Settings ---------- */
+function renderSettings(){
+  view(`<div class="top"><h2>Settings</h2></div>
+  <div class="card"><label>Institute name<input id="inst" value="${esc(db.settings.institute)}"></label><button class="btn" data-act="saveSet">Save settings</button></div>
+  <div class="card"><h3 style="margin-top:0">Danger zone</h3><p style="color:var(--mut);font-size:14px">Resetting clears all students, courses, batches, attendance and notes.</p><button class="btn danger" data-act="reset">Reset all data</button></div>`);
+}
+
+const PAGES={dash:renderDash,students:renderStudents,att:renderAtt,batches:renderBatches,tracker:renderTracker,notes:renderNotes,reports:renderReports,settings:renderSettings};
+
+/* ---------- Actions ---------- */
+const ACT={
+  addStudent:()=>openModal('Register Student',stuForm(),saveStu(null),'Register'),
+  editStudent:a=>{const s=db.students.find(x=>x.id===a.dataset.id);openModal('Edit Student',stuForm(s),saveStu(s.id))},
+  profile:a=>openModal('Student Profile',profileHtml(db.students.find(x=>x.id===a.dataset.id)),closeModal,'Close'),
+  delStudent:a=>{const id=a.dataset.id,s=db.students.find(x=>x.id===id);confirmBox('Delete student?',`Remove ${esc(s.name)} from the portal?`,'Delete',()=>{
+    db.students=db.students.filter(x=>x.id!==id);db.attendance.forEach(r=>delete r.marks[id]);done('Student deleted')})},
+  saveAtt:()=>{
+    if(!att.b)return;const marks={};document.querySelectorAll('.ast').forEach(s=>marks[s.dataset.sid]=s.value);
+    const ex=db.attendance.find(r=>r.batchId===att.b&&r.date===att.d);
+    if(ex)ex.marks=marks;else db.attendance.push({id:uid('att'),date:att.d,courseId:att.c,batchId:att.b,marks});
+    done('Attendance saved');
+  },
+  quickAdd:()=>{const n=$('#qn').value.trim();if(!n)return toast('Enter a course name first');const c={id:nextCourseId(),name:n,description:'',duration:'',start:'',end:'',status:$('#qs').value,modules:[]};db.courses.push(c);save();toast('Course created');renderTracker();openCourse(c.id)},
+  addBatch:()=>openBatch(null),
+  editBatch:a=>openBatch(a.dataset.id),
+  delBatch:a=>delBatch(a.dataset.id),
+  addCourse:()=>openCourse(null),
+  editCourse:a=>openCourse(a.dataset.id),
+  delCourse:a=>delCourse(a.dataset.id),
+  addMod:()=>{cd.modules.push({id:uid('m'),name:'',topics:[]});setBody(courseHtml())},
+  delMod:a=>{cd.modules.splice(+a.dataset.i,1);setBody(courseHtml())},
+  addTopic:a=>{cd.modules[+a.dataset.i].topics.push({id:uid('t'),name:'',status:'Not Started'});setBody(courseHtml())},
+  delTopic:a=>{cd.modules[+a.dataset.i].topics.splice(+a.dataset.ti,1);setBody(courseHtml())},
+  addNote:()=>openModal('New Session Note',noteHtml(),fd=>{
+    const course=fd.get('course'),title=fd.get('title').trim();
+    if(!course)return err('Please select a course');if(!title)return err('Title is required');
+    db.notes.push({id:uid('note'),date:fd.get('date')||today(),courseId:course,title,body:fd.get('body').trim()});done('Note saved');
+  },'Save Note'),
+  delNote:a=>{const id=a.dataset.id;confirmBox('Delete note?','This note will be removed permanently.','Delete',()=>{db.notes=db.notes.filter(n=>n.id!==id);done('Note deleted')})},
+  saveSet:()=>{db.settings.institute=$('#inst').value.trim()||'Student Portal';$('#brand').textContent=db.settings.institute;save();toast('Settings saved')},
+  reset:()=>confirmBox('Reset all data?','This deletes all students, courses, batches, attendance and notes. It cannot be undone.','Reset all',()=>{db=fresh();$('#brand').textContent=db.settings.institute;done('All data reset')})
+};
+
+document.addEventListener('click',e=>{
+  const n=e.target.closest('.nav');if(n)return go(n.dataset.p);
+  const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act])ACT[a.dataset.act](a);
+});
+document.addEventListener('change',e=>{
+  const id=e.target.id;
+  if(id==='ac'){att.c=e.target.value;att.b='';renderAtt()}
+  else if(id==='ab'){att.b=e.target.value;renderAtt()}
+  else if(id==='ad'){att.d=e.target.value;renderAtt()}
+  else if(id==='nfl'){nf=e.target.value;renderNotes()}
+});
+
+$('#brand').textContent=db.settings.institute;
+go('dash');
+</script>
+</body>
+</html>
